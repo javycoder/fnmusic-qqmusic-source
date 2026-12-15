@@ -1,0 +1,24 @@
+{
+  "specVersion": 1,
+  "id": "qqmusic",
+  "name": "QQ 音乐",
+  "version": "1.0.0",
+  "description": "QQ 音乐示例音乐源（基于 qqmusic-api-python）：权益跟随登录账号，只提供明文档位。",
+  "author": "javycoder",
+  "homepage": "https://github.com/javycoder/fnmusic-qqmusic-source",
+  "license": "GPL-3.0-only",
+  "runtime": {"kind": "python", "entry": "fnmusic_qqmusic_source.app:app"},
+  "capabilities": ["search", "track", "stream", "lyric", "catalog", "account"],
+  "qualities": [
+    {"quality": "standard", "storable": true},
+    {"quality": "higher", "storable": true},
+    {"quality": "exhigh", "storable": true},
+    {"quality": "lossless", "storable": true},
+    {"quality": "jymaster", "storable": true},
+    {"quality": "sky", "storable": true}
+  ],
+  "streamModes": ["url"],
+  "pagination": true,
+  "settings": [],
+  "account": {"methods": ["qr"], "qrTypes": ["qq", "wx"]}
+}
