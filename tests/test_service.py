@@ -26,9 +26,10 @@ class FakeError(Exception):
 class FakeClient:
     """可编程的假 qqmusic_api.Client：记录调用并返回预设结果。"""
 
-    def __init__(self, credential=None, device_path=None):
+    def __init__(self, credential=None, device_path=None, transport=None):
         self.credential = credential
         self.device_path = device_path
+        self.transport = transport
         self.calls: list[tuple] = []
         self.closed = False
         self.grant_queue: list[list[SimpleNamespace]] = []
@@ -247,6 +248,16 @@ def fake_api(monkeypatch, tmp_path):
     root.LoginError = FakeError
     root.__version__ = "0.9.1"
 
+    class FakeTransport:
+        """替身版的 NiquestsTransport：只记录收到的代理设置。"""
+
+        def __init__(self, *, proxies=None):
+            self.proxies = proxies
+
+    # 默认客户端工厂会经公开参数传入传输层，替身也要有这个模块
+    transport_mod = mod("qqmusic_api.core.transport")
+    transport_mod.NiquestsTransport = FakeTransport
+
     class FakeLoginType:
         QQ = "qq"
         WX = "wx"
@@ -462,9 +473,19 @@ def test_lyric_maps_translation_and_empty(fake_api):
         c.lyric_data = SimpleNamespace(lyric="", trans="", roma="")
         out = await svc.lyric({"id": "101", "meta": {"mid": "mid101"}})
         assert out == {"lyric": None}
+        # 上游即使带回罗马音，也不放进 klyric：那是逐字歌词的 XML，不是 LRC 文本
+        c.lyric_data = SimpleNamespace(lyric="词", trans="", roma="<?xml …")
+        out = await svc.lyric({"id": "101", "meta": {"mid": "mid101"}})
+        assert out == {"lyric": "词"}
         await svc.aclose()
 
     asyncio.run(run())
+
+
+def test_default_client_factory_disables_environment_proxies(fake_api):
+    """默认客户端工厂：传入的传输层对三个代理键都给空值（禁用环境与系统代理）。"""
+    client = fake_api.service_cls._default_client_factory(None, str(fake_api.state_dir / "device.json"))
+    assert client.transport.proxies == {"http": None, "https": None, "all": None}
 
 
 def test_catalog_operations_and_unsupported(fake_api):

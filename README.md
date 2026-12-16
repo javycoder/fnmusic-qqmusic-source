@@ -31,7 +31,7 @@
 | `search` | 单曲搜索（分页，支持 `page` / `offset`） |
 | `track` | 曲目详情补全（封面、时长、档位、`meta`） |
 | `stream` | 按档位取直链（`kind=url`，明文音频，全部 `storable=true`） |
-| `lyric` | 歌词（含翻译 `tlyric`、罗马音 `klyric`） |
+| `lyric` | 歌词正文（含翻译 `tlyric`；不提供罗马音） |
 | `catalog` | 歌曲 / 专辑 / 歌手 / 歌单搜索、专辑详情、歌手详情与作品、排行榜 |
 | `account` | 扫码登录（QQ / 微信）、登录状态、登出、账号歌单与歌单曲目 |
 
@@ -112,6 +112,15 @@ sudo ./uninstall.sh --purge    # 同时删除状态目录（登录凭据等）
 若 QQ 音乐正是当前音源，卸载会先把 `FNMUSIC_SOURCE` 置空并停用插件进程；卸载后
 管理页「音乐源」里的「QQ 音乐」卡片自动消失。
 
+## 运行测试
+
+单元测试不访问网络（上游用可编程的替身），需要测试专用的依赖：
+
+```bash
+python3 -m pip install -r requirements.txt -r requirements-dev.txt
+python3 -m pytest
+```
+
 ## 一致性自检
 
 仓库附带宿主的单文件检查脚本（仅标准库，可对任意运行中的音乐源执行）：
@@ -129,6 +138,7 @@ python3 tools/check_source_contract.py --base-url http://127.0.0.1:8776 \
 ```
 manifest.json                 音乐源清单（规范 v1）
 requirements.txt              额外 Python 依赖（qqmusic-api-python==0.9.1）
+requirements-dev.txt          运行单元测试专用的依赖（pytest、httpx）
 fnmusic_qqmusic_source/
 ├── app.py                    纯标准库 ASGI 入口（/source/v1/* 与 /source/v1/health）
 ├── service.py                业务实现（搜索/详情/取流/歌词/目录/账号）

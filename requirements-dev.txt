@@ -1,0 +1,3 @@
+# 运行单元测试（python3 -m pytest）专用的依赖；插件运行只需要 requirements.txt
+pytest
+httpx

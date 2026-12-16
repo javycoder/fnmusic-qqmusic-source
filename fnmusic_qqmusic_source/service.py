@@ -112,17 +112,14 @@ class QQMusicService:
     @staticmethod
     def _default_client_factory(credential: Any, device_path: str) -> Any:
         from qqmusic_api import Client  # 依赖缺失时由启动器报导入失败
-        client = Client(credential=credential, device_path=device_path)
-        # 上游请求不走环境里的 HTTP(S)_PROXY（容器/桌面残留代理常把 api.qq.com 拦掉）；
-        # 测试注入的 transport 若没有 niquests 风格 set_proxies 方法则跳过。
-        transport = getattr(getattr(client, "_engine", None), "transport", None)
-        setter = getattr(transport, "set_proxies", None)
-        if callable(setter):
-            try:
-                setter({})
-            except Exception:  # noqa: BLE001
-                pass
-        return client
+        from qqmusic_api.core.transport import NiquestsTransport
+
+        # 上游请求不走环境里的 HTTP(S)_PROXY，也不走桌面系统的代理设置（残留代理常把
+        # api.qq.com 拦掉）。上游底层的会话默认会读取这两类代理。这里经公开参数
+        # transport 传入传输层，三个代理键显式给空值：空值优先于读到的代理，等于禁用。
+        # 库内部各条通道（设备会话、取链、歌词等）共用这一个传输层实例，一并生效。
+        transport = NiquestsTransport(proxies={"http": None, "https": None, "all": None})
+        return Client(credential=credential, device_path=device_path, transport=transport)
 
     def _credential_path(self) -> Path:
         return self.state_dir / "credential.json"
@@ -215,8 +212,9 @@ class QQMusicService:
             return self._credential
 
     def _require_credential(self, cred: Any) -> Any:
+        # 管理页没有 QQ 音乐的登录面板：登录入口是仓库里的 tools/qq_login.py
         if cred is None or not cred.is_valid():
-            raise SourceError("no_permission", "未登录 QQ 音乐账号，请先在管理页扫码登录")
+            raise SourceError("no_permission", "未登录 QQ 音乐账号，请先用 tools/qq_login.py 扫码登录")
         return cred
 
     # ------------------------------------------------------------ 搜索/详情 ----
@@ -392,19 +390,18 @@ class QQMusicService:
             raise SourceError("invalid_request", "track.id 不能为空")
         client = await self._get_client()
         try:
+            # 只取正文与翻译。上游的罗马音要另外传 roma=True 才返回，而且给的是逐字
+            # 歌词的 XML，不是 LRC 文本，所以不放进 klyric。
             res = await client.lyric.get_lyric(value, song_type=song_type, trans=True)
         except Exception as exc:  # noqa: BLE001
             raise translate_error(exc) from exc
         lyric = str(getattr(res, "lyric", "") or "").strip()
         trans = str(getattr(res, "trans", "") or "").strip()
-        roma = str(getattr(res, "roma", "") or "").strip()
-        if not lyric and not trans and not roma:
+        if not lyric and not trans:
             return {"lyric": None}
         out: dict[str, Any] = {"lyric": lyric or None}
         if trans:
             out["tlyric"] = trans
-        if roma:
-            out["klyric"] = roma
         return out
 
     # ------------------------------------------------------------ 目录 ----
