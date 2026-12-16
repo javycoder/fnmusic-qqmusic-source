@@ -2,7 +2,7 @@
   "specVersion": 1,
   "id": "qqmusic",
   "name": "QQ 音乐",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "QQ 音乐示例音乐源（基于 qqmusic-api-python）：权益跟随登录账号，只提供明文档位。",
   "author": "javycoder",
   "homepage": "https://github.com/javycoder/fnmusic-qqmusic-source",
@@ -19,6 +19,7 @@
   ],
   "streamModes": ["url"],
   "pagination": true,
+  "titlePrefix": "QQ",
   "settings": [],
   "account": {"methods": ["qr"], "qrTypes": ["qq", "wx"]}
 }
